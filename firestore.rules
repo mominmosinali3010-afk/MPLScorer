@@ -1,0 +1,35 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.token.phone_number));
+    }
+
+    // admin list: add documents by hand in Firebase console (ID = +91XXXXXXXXXX)
+    match /admins/{id} {
+      allow read: if request.auth != null && request.auth.token.phone_number == id;
+      allow write: if false;
+    }
+
+    // player mobile numbers stay private (admin only)
+    match /players/{phone} {
+      allow read, write: if isAdmin();
+    }
+
+    match /teams/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /matches/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+      match /balls/{ballId} {
+        allow read: if true;
+        allow write: if isAdmin();
+      }
+    }
+  }
+}
